@@ -1,0 +1,6 @@
+{
+  "name": "EduPredict AI",
+  "description": "AI-Powered Student Performance Prediction & Early Warning System",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
