@@ -1,8 +1,8 @@
-import { Search, X } from 'lucide-react';
+import { Search, X, AlertTriangle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Header } from './components/layout/Header';
 import { Sidebar } from './components/layout/Sidebar';
-import { DEMO_STUDENTS, INITIAL_NOTIFICATIONS } from './data/demoData';
+import { INITIAL_NOTIFICATIONS } from './data/demoData';
 import { AnalyticsReportsPage } from './pages/AnalyticsReportsPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { RecommendationsPage } from './pages/RecommendationsPage';
@@ -27,19 +27,26 @@ export default function App() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [students, setStudents] = useState<StudentRecord[]>(DEMO_STUDENTS);
+  const [students, setStudents] = useState<StudentRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [notifications, setNotifications] =
     useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
 
   useEffect(() => {
+    setLoading(true);
     fetchStudents()
       .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setStudents(data);
-        }
+        setStudents(data);
+        setApiError(null);
       })
       .catch((err) => {
+        const msg = err instanceof Error ? err.message : 'Failed to fetch student roster from backend API.';
         console.error('Failed to load students from backend API:', err);
+        setApiError(msg);
+      })
+      .finally(() => {
+        setLoading(false);
       });
   }, []);
 
@@ -66,7 +73,7 @@ export default function App() {
       riskScore: 25,
       riskLevel: values.riskLevel,
       primaryFactor: values.primaryFactor,
-      flaggedDate: 'Dec 02, 2026',
+      flaggedDate: new Date().toISOString().split('T')[0],
       attendanceHistory: [],
       internalMarksBreakdown: [],
       previousTerms: [],
@@ -75,9 +82,13 @@ export default function App() {
     createStudentApi(values)
       .then((created) => {
         setStudents((prev) => [created, ...prev.filter((s) => s.id !== tempId)]);
+        setApiError(null);
       })
       .catch((err) => {
+        const msg = err instanceof Error ? err.message : 'Failed to create student on backend.';
         console.error('Failed to create student on backend:', err);
+        setApiError(msg);
+        setStudents((prev) => prev.filter((s) => s.id !== tempId));
       });
 
     setStudents((prev) => [placeholderStudent, ...prev]);
@@ -90,9 +101,12 @@ export default function App() {
         setStudents((prev) =>
           prev.map((student) => (student.id === id ? updated : student))
         );
+        setApiError(null);
       })
       .catch((err) => {
+        const msg = err instanceof Error ? err.message : 'Failed to update student on backend.';
         console.error('Failed to update student on backend:', err);
+        setApiError(msg);
       });
   };
 
@@ -100,13 +114,25 @@ export default function App() {
     deleteStudentApi(id)
       .then(() => {
         setStudents((prev) => prev.filter((student) => student.id !== id));
+        setApiError(null);
       })
       .catch((err) => {
+        const msg = err instanceof Error ? err.message : 'Failed to delete student on backend.';
         console.error('Failed to delete student on backend:', err);
+        setApiError(msg);
       });
   };
 
   const renderActivePage = () => {
+    if (loading && students.length === 0) {
+      return (
+        <div className="flex flex-col items-center justify-center py-24">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
+          <p className="mt-3 text-sm text-slate-500">Loading student roster from SQLite database...</p>
+        </div>
+      );
+    }
+
     switch (activeSection) {
       case 'overview':
         return (
@@ -133,6 +159,9 @@ export default function App() {
             students={students}
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
+            onRefreshStudents={() => {
+              fetchStudents().then(setStudents).catch(console.error);
+            }}
           />
         );
       case 'ai-recommendations':
@@ -166,6 +195,30 @@ export default function App() {
         />
 
         <main className="flex-1 min-w-0 px-4 py-6 sm:px-6 lg:px-8">
+          {/* API Error Banner */}
+          {apiError && (
+            <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 flex items-start justify-between gap-3 shadow-sm">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="h-4 w-4 text-rose-600 shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <strong className="font-semibold text-rose-900">Backend API / SQLite Error:</strong>{' '}
+                  <span>{apiError}</span>
+                  <p className="mt-1 text-[11px] text-rose-700">
+                    Ensure the backend server is running (`npm run dev`) and `data/edupredict.db` is accessible.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setApiError(null)}
+                className="rounded-lg p-1 text-rose-500 hover:bg-rose-100 hover:text-rose-900 transition-colors shrink-0"
+                aria-label="Dismiss error"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
+
           {/* Mobile search bar */}
           <div className="mb-5 md:hidden">
             <label htmlFor="mobile-dashboard-search" className="sr-only">

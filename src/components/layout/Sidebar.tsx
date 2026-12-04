@@ -155,7 +155,7 @@ export function Sidebar({
               Fall 2026 Term
             </p>
             <p className={cn('mt-0.5 text-slate-500', collapsed && 'lg:hidden')}>
-              Demo UI Preview
+              Live SQLite Connected
             </p>
             <span className={cn('hidden font-mono font-medium text-slate-600', collapsed && 'lg:inline')}>
               F26

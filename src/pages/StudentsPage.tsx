@@ -202,7 +202,7 @@ export function StudentsPage({
                 Students
               </h1>
               <p className="mt-1 text-sm text-slate-500">
-                Manage student academic records and illustrative demo risk statuses · Static Demo Roster ({students.length} records).
+                Manage student academic records and illustrative demo risk statuses · Live SQLite Roster ({students.length} records).
               </p>
             </div>
 
